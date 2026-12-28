@@ -7,13 +7,18 @@ button{display:block;width:100%;padding:0;border:0;background:none;color:inherit
 .f{display:grid;place-items:center;aspect-ratio:9/16;overflow:hidden;border-radius:8px;background:#1f194b;color:#a99fce}.f img{width:100%;height:100%;object-fit:contain}small{display:block;margin-top:4px;color:#cfc6e6;font-size:13px}
 dialog{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#07051a}dialog img{width:100%;height:100%;object-fit:contain}
 dialog button{position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top));width:auto;padding:10px 18px;border-radius:99px;background:#120e34;border:1px solid #e9c46a}
+nav{display:flex;gap:8px;margin:0 0 18px}nav a{flex:1;padding:11px 0;border-radius:99px;border:1px solid #6d62a8;color:#f7eed8;text-align:center;text-decoration:none}nav a[aria-current]{background:#e9c46a;border-color:#e9c46a;color:#120e34;font-weight:700}nav a:focus-visible{outline:3px solid #fff;outline-offset:2px}
 </style>
-<main><h1>第1話「なんだ、おまえ」の絵</h1><p>左が絵コンテ、右がMuseの絵。押すと大きく見られます。</p><div id="l"></div></main><dialog id="d"><img alt=""><button>閉じる</button></dialog>
+<main><nav aria-label="話を選ぶ"></nav><h1></h1><p>左が絵コンテ、右がMuseの絵。押すと大きく見られます。</p><div id="l"></div></main><dialog id="d"><img alt=""><button>閉じる</button></dialog>
 <script>
-const L=[['01','1枚目　夏祭りの石段'],['02','2枚目　約束の札'],['03','3枚目　隣の席'],['04','4枚目　だれのこと？'],['05','5枚目　三年後'],['06','6枚目　なんだ、おまえ'],['07','7枚目　空が裂ける'],['08','8枚目　出た！'],['09','9枚目　声'],['10','10枚目　いけ、ライガ！'],['11','11枚目　浮かぶ字'],['12','12枚目　知らない'],['card','カード用　名なしの影']];
+const EP={1:['第1話「なんだ、おまえ」',[['01','1枚目　夏祭りの石段'],['02','2枚目　約束の札'],['03','3枚目　隣の席'],['04','4枚目　だれのこと？'],['05','5枚目　三年後'],['06','6枚目　なんだ、おまえ'],['07','7枚目　空が裂ける'],['08','8枚目　出た！'],['09','9枚目　声'],['10','10枚目　いけ、ライガ！'],['11','11枚目　浮かぶ字'],['12','12枚目　知らない'],['card','カード用　名なしの影']]],
+2:['第2話「白紙の札」',[['01','1枚目　札の店'],['02','2枚目　それ、どこで手に入れた'],['03','3枚目　増えている白紙'],['04','4枚目　俺に勝ってみろ'],['05','5枚目　神殿が……！'],['06','6枚目　これが、破殿解放！'],['07','7枚目　進化'],['08','8枚目　最初の白紙'],['09','9枚目　窓の外']]],
+3:['第3話「全部、見えてるよ」',[['01','1枚目　転校生'],['02','2枚目　……朔！'],['03','3枚目　はじめまして'],['04','4枚目　なんで、来なかったの'],['05','5枚目　ひとり'],['06','6枚目　それ、出すんでしょ'],['07','7枚目　オボロ'],['08','8枚目　白くなるふち'],['09','9枚目　ごめん、悠真']]]};
+const E=EP[new URLSearchParams(location.search).get('ep')]?+new URLSearchParams(location.search).get('ep'):1,L=EP[E][1];
 const $=q=>document.querySelector(q),get=async u=>{try{const r=await fetch(u,{cache:'no-store'});if(!r.ok||!/^image/.test(r.headers.get('content-type')||''))return '';const b=await r.blob();return URL.createObjectURL(b)}catch(e){return ''}};
 const put=(b,u,t,none)=>{const f=b.querySelector('.f');if(!u){f.textContent=none;return}const i=new Image;i.alt=t;i.src=u;f.replaceChildren(i);b.onclick=()=>{$('#d img').src=u;$('#d img').alt=t;$('#d').showModal()}};
+$('h1').textContent=EP[E][0]+'の絵';$('nav').innerHTML=Object.keys(EP).map(n=>'<a href="?ep='+n+'"'+(n==E?' aria-current="page"':'')+'>第'+n+'話</a>').join('');
 for(const[k,t]of L){const s=document.createElement('section');s.innerHTML='<h2></h2><div class="pair"><button><span class="f">読み込み中</span><small>絵コンテ</small></button><button><span class="f">読み込み中</span><small>Museの絵</small></button></div>';s.querySelector('h2').textContent=t;$('#l').append(s);const[a,b]=s.querySelectorAll('button');
-get('ep1/board/ep1-'+k+'.jpg').then(u=>put(a,u,t+' 絵コンテ','今の絵を使います'));(async()=>{let u='';for(const x of['webp','png','jpg'])if(u=await get('ep1/ep1-'+k+'.'+x))break;put(b,u,t,'まだありません')})()}
+get('ep'+E+'/board/ep'+E+'-'+k+'.jpg').then(u=>put(a,u,t+' 絵コンテ','今の絵を使います'));(async()=>{let u='';for(const x of['webp','png','jpg'])if(u=await get('ep'+E+'/ep'+E+'-'+k+'.'+x))break;put(b,u,t,'まだありません')})()}
 $('#d').onclick=()=>$('#d').close();
 </script></html>

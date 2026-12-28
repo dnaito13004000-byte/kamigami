@@ -10,7 +10,7 @@
 ## Museの仕事のしかた
 
 1. 始める前に、`main` の最新を取り込む
-2. 指示書を読む。第1話は `story2/ep1/brief.md`
+2. 指示書を読む。`story2/ep1/brief.md`、`ep2/brief.md`、`ep3/brief.md` の順に進める
 3. 絵を作り、指示書に書いてある場所と名前で入れる（例 `story2/ep1/ep1-01.webp`）
 4. `main` に直接入れる。直接入れられないときはプルリクエストにする
 5. 入れたファイルの名前と、確認ページ https://dnaito13004000-byte.github.io/kamigami/story2/ を内藤さんに伝える
