@@ -9,7 +9,7 @@ import {THUMB} from './thumbs.js';
 import * as ui from './ui.js';
 import {world,eye} from './world.js';
 const el=$('#pack'),gl=$('#gl'),FORM={N:0,R:1,SR:2};
-const PK=[{no:1,body:'art/pack3d-body.webp',col:'#a98bff',sub:'第1弾'},{no:2,body:'art/pack3d-body-2.webp',col:'#5fd0e0',sub:'第2弾'}];
+const PK=[{no:1,body:'art/pack3d-body.webp?v=2',col:'#a98bff',sub:'第1弾'},{no:2,body:'art/pack3d-body-2.webp?v=2',col:'#5fd0e0',sub:'第2弾'}];
 const DK=.16;let on=0,mode='',sel=0,x=0,rx=0,ry=0,aim={x:0,y:0},G=null,PM=[],shown=[],pk=0,pkT=0,d=null,busy=0,gen=0,nav=()=>{};
 export const setNav=f=>nav=f;
 const isHero=q=>!!(GOD_CARDS[q[0]]&&HERO_IDS.includes(q[0])),rankOf=q=>isHero(q)?(heroForm(q)==='SR'?'SR':heroForm(q)==='R'?'HR':'H'):cardRarity(q[0]);
@@ -19,8 +19,9 @@ const drawQ=(q,o={})=>(g,w)=>isHero(q)?drawFull(g,w,q[0],{st:FORM[heroForm(q)],.
 const srcQ=q=>isHero(q)?godSrc(q[0],FORM[heroForm(q)],1):srcOf(q[0]);
 const foilQ=q=>({SR:1,HR:.45,H:.14,R:.45,U:.14,N:0})[rankOf(q)];
 
-// ---------- パックの形（いまのゲームで決めた厚みと同じ） ----------
-const PKD=.1,PKR=.07,W3=3,HB=W3*1485/1080,HT=W3*130/1080,SEAL=HB*120/1485;
+// ---------- パックの形 ----------
+// 封と封のあいだの表紙はカードと同じ 2:3。カードはパックの幅の IN 倍で中に入っていて、出てくるときも同じ大きさ
+const PKD=.1,PKR=.07,W3=3,HB=W3*1740/1080,HT=W3*130/1080,SEAL=HB*120/1740,FY=-HT/2+SEAL/2,IN=.93,PH=1870/1080;
 function packGeo(w,h,seal,sg){const cut=(L,r0,r1,n)=>{const a=[];for(let i=0;i<=8;i++)a.push(r0*(1-Math.cos(i/8*Math.PI/2)));for(let i=1;i<n;i++)a.push(r0+(L-r0-r1)*i/n);for(let i=8;i>=0;i--)a.push(L-r1*(1-Math.cos(i/8*Math.PI/2)));return a};
  const rt=.12,X=cut(w,PKR,PKR,6),Y=[0,seal*.5,...cut(h-seal,rt,rt,8).map(y=>y+seal)],P=[],U=[],I=[],nx=X.length,q=(d,r)=>{const t=Math.min(1,Math.max(0,d/r));return Math.sqrt(1-(1-t)*(1-t))};
  for(const y of Y)for(const x of X){const z=y<=seal?0:q(Math.min(x,w-x),PKR)*q(Math.min(y-seal,h-y),rt)*PKD;P.push(x-w/2,y-h/2,(z+.002)*sg);U.push(x/w,y/h)}
@@ -31,7 +32,7 @@ const PF=`varying vec2 u;varying vec3 nw,nl;uniform sampler2D m;uniform float t,
 void main(){vec4 a=texture2D(m,u);if(a.a<.5)discard;vec3 n=normalize(nw);float f=smoothstep(.2,.7,abs(nl.z));float s=clamp(1.+1.2*(-.42*n.x+.5*n.y+.76*n.z-.76),.35,1.3);
  // 側面は藍の無地。表は絵のまま、金の封は筋に沿って光る
  vec3 side=vec3(.035,.026,.16)*(.5+1.6*max(0.,-n.x)+.9*max(0.,n.y))+vec3(.5,.5,.8)*pow(max(0.,-n.x*.72+n.z*.69),14.)*.3;vec3 q=mix(side,a.rgb*s,f);
- float gold=max(strip,smoothstep(.083,.078,u.y));float rg=abs(fract(u.x*46.)-.5)*2.;q+=gold*vec3(1.,.80,.42)*pow(max(0.,1.-abs(n.x*2.2+(rg-.5)*.55+.18*sin(t*.7))),7.)*.5*f;
+ float gold=max(strip,smoothstep(.0712,.0662,u.y));float rg=abs(fract(u.x*46.)-.5)*2.;q+=gold*vec3(1.,.80,.42)*pow(max(0.,1.-abs(n.x*2.2+(rg-.5)*.55+.18*sin(t*.7))),7.)*.5*f;
  float ph=u.x*1.3+u.y*.9+n.x*4.2+n.y*2.;vec3 rb=.5+.5*cos(6.2832*(ph+vec3(0.,.33,.67)));float gl=exp(-pow((u.x+u.y*.5-.75-n.x*2.4-n.y*.8)*4.2,2.));q+=(rb*.55+.45)*gl*(.13+.25*dot(a.rgb,vec3(.33)))*f;
  q=mix(vec3(dot(q,vec3(.3,.59,.11)))*.35,q,sel);gl_FragColor=vec4(q,0.);}`;
 const PVX=s=>'varying vec2 u;varying vec3 nw,nl;uniform float k;void main(){u=uv;nl=normal;vec3 p=position,n=normal;'+(s?'float q=max(0.,k*1.05-uv.x);p.x+=q*q*.9;p.y+=q*q*1.5+q*.12;p.z+=q*1.15*sin(min(2.4,q*3.2));n=normalize(vec3(-q*1.6,-q*.5,1.));':'')+'nw=normalize(mat3(modelMatrix)*n);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}';
@@ -53,7 +54,7 @@ export async function packShow(v){if(!v){if(on){world.show(0);view.over=0}on=0;c
  if(!await packReady())return;on=1;el.classList.add('on');view.keep=0;view.veil=view.veilT=0;view.over=1;await world.ready();world.god(null);world.show(1);try{sel=+localStorage.getItem('kamigami-packno')===2?1:0}catch(e){}x=sel;clear();sky(1);Object.assign(eye,{x:0,y:2.2,z:8.5,ty:2.9});world.fly({y:1.7,z:7.2,ty:2.35},1.2,eo);if((save.pending||[]).length){lastPack=[];reveal(1).catch(e=>console.error(e));return}pick()}
 // 選んだパックに合わせて、空と門を替える
 const sky=snap=>{const q=[['天象','#a98bff','torii'],['奔流','#5fd0e0','column']][sel];world.mood(q[0],snap);world.accent(q[1]);world.gate(q[2],snap)};
-const packW=()=>Math.min(view.w*.60,(view.h-330)/1.52,300);
+const packW=()=>mode==='pick'?Math.min(view.w*.60,(view.h-330)/PH,300):Math.min(stackAt().w/IN,(view.h-250)/PH);
 
 // ---------- 選ぶ ----------
 const btns=L=>{const b=el.querySelector('.bt');b.innerHTML='';for(const q of L){const e=document.createElement('button');e.innerHTML=q.t;if(q.gold)e.className='on';if(q.cls)e.className+=' '+q.cls;e.disabled=!!q.off;e.onclick=()=>{se('press');q.f()};b.append(e)}},head=h=>el.querySelector('.hd').innerHTML=h,info=h=>el.querySelector('.if').innerHTML=h;
@@ -72,11 +73,12 @@ async function open1(){if(busy)return;busy=1;const G0=gen,c=PM[sel];mode='open';
  se('shFall',.9);se('cast',.7);const s=c.g.scale.x,top=c.g.localToWorld(V(0,HB/2,.2)),st=c.st,p0=st.position.clone();
  // 切れた封が飛び、口から光があふれる
  tw(.7,k=>{st.position.set(p0.x+k*2.2,p0.y+k*2.2-k*k*1.4,k*2);st.rotation.set(k*2.4,k*1.2,-k*3.2)}).then(()=>st.visible=false);
- const o={scene:O,flat:1,front:1};plate('pillar',V(top.x,top.y+s*1.5,top.z),s*2.2,1.1,'#e8b860',{...o,front:0,z:top.z-.3,ro:-2});plate('glow',top,s*1.9,.55,'#ffe2a0',{...o,z:top.z+.1,g:.9,ro:13});oBurst(top,150,'#ffdf8a',{v:4.2,up:2.6,w:s*1.2,a:1.57,sp:1.1,i:4,s:.12,l:1.3,gr:-3.2});tw(.5,k=>BU.w.value=.30*Math.sin(k*3.1416));
+ const o={scene:O,flat:1,front:1};plate('pillar',V(top.x,top.y+s*1.5,top.z),s*2.2,1.1,'#e8b860',{...o,front:0,z:top.z-.7,ro:-2});plate('glow',top,s*1.9,.55,'#ffe2a0',{...o,z:top.z+.1,g:.9,ro:13});oBurst(top,150,'#ffdf8a',{v:4.2,up:2.6,w:s*1.2,a:1.57,sp:1.1,i:4,s:.12,l:1.3,gr:-3.2});tw(.5,k=>BU.w.value=.30*Math.sin(k*3.1416));
  // 5枚がせり上がり、パックは下へ
- await makeCards(save.pending);if(gen!==G0)return;const cw=s*W3*.78;shown.forEach((q,i)=>{q.c.g.visible=true;q.c.g.scale.setScalar(cw);q.c.g.rotation.set(rx,ry+Math.PI,0)});
- se('dash',.7);const g0=c.g.position.clone();
- await tw(.62,k=>{const e=io(clamp(k*1.25,0,1)),f=ei(clamp((k-.25)/.75,0,1));shown.forEach((q,i)=>{const z=i-2;q.c.g.position.set(g0.x+z*.30*s*e,g0.y-.1*s+1.25*s*e-Math.abs(z)*.10*s*e,g0.z-.04-i*.012+e*.5);q.c.g.rotation.z=-z*.12*e});c.g.position.y=g0.y-f*9*s;c.g.rotation.x=rx+f*.5});if(gen!==G0)return;c.g.visible=false;
+ await makeCards(save.pending);if(gen!==G0)return;const cw=s*W3*IN;const g0=c.g.position.clone(),r0=c.g.rotation.clone();shown.forEach((q,i)=>{q.c.g.visible=true;q.c.g.scale.setScalar(cw);q.c.g.position.set(g0.x,g0.y+FY*s,g0.z-.24-i*.012);q.c.g.rotation.set(r0.x,r0.y+Math.PI,0)});
+ se('dash',.7);
+ // 口から少しせり上がり、パックが下へ抜けて、中の5枚があらわれる。扇に開くのは抜けたあと
+ await tw(.85,k=>{const u=io(clamp(k/.42,0,1)),f=ei(clamp((k-.18)/.62,0,1)),e=io(clamp((k-.55)/.45,0,1));shown.forEach((q,i)=>{const z=i-2;q.c.g.position.set(g0.x+z*.16*s*e,g0.y+FY*s+.62*s*u-Math.abs(z)*.07*s*e,g0.z-.24-i*.012+e*.7);q.c.g.rotation.set(r0.x,r0.y+Math.PI,-z*.06*e)});c.g.position.y=g0.y-f*9*s;c.g.position.z=g0.z+f*.4;c.g.rotation.x=r0.x+f*.35});if(gen!==G0)return;c.g.visible=false;
  reveal(0)}
 async function makeCards(L){freeCards();for(const q of L)shown.push({q,c:null});await Promise.race([Promise.all(L.map(q=>img(srcQ(q)))),new Promise(r=>setTimeout(r,2500))]);for(const s of shown){const q=s.q,src=srcQ(q),c0=s.c=mkCard({scene:O,W:768,col:colOf(q[0]),foil:foilQ(q),dep:src});c0.lock=1;c0.g.visible=false;const dr=drawQ(q,{src});paint(c0,dr);img(src).then(()=>!c0.dead&&paint(c0,dr))}}
 
@@ -126,8 +128,8 @@ const detail=async q=>{const src=srcQ(q),h=isHero(q),st=h?FORM[heroForm(q)]:0,vi
 // ---------- 10連 ----------
 let tenRes=null;
 async function ten(){if(busy||!can10_())return;clear();const G0=gen;busy=1;mode='ten';el.dataset.m='tear';head('');info('<p class="hint">横にひとなぞりで、10パックまとめて開ける</p>');btns([{t:'もどる',f:()=>{pick()}}]);
- const tb=[BU.a,BU.b][sel].value,tt=await tex('art/pack3d-top.webp');PM=Array.from({length:10},(_,i)=>{const q=mkPack(sel,tb,tt);q.n=i;return q});const w=Math.min(view.w*.30,150,(view.h-330)/2/1.45),gx=Math.min((view.w-w-14)/4,w*.95),cy=view.h*.43;
- const at=i=>{const r=i>4?1:0,c=i%5-2;return{p:oAt(view.w/2+c*gx,cy+(r?1:-1)*w*.73+Math.abs(c)*w*.06),s:oScale(w)/W3,z:-c*.055}};PM.forEach((q,i)=>{const t=at(i);q.t=t;q.g.position.set(t.p.x,t.p.y-9,(i%5)*.06);q.g.scale.setScalar(t.s);q.g.rotation.set(.05,.16,t.z);wait(.05*i).then(()=>tw(.42,k=>q.g.position.y=t.p.y-9*(1-eo(k))));q.g.position.z=(i%5)*.08+(i>4?.5:0)});se('shRiffle',.9);await wait(.6);if(gen!==G0)return;busy=0;pk=pkT=0;tenPk=0}
+ const tb=[BU.a,BU.b][sel].value,tt=await tex('art/pack3d-top.webp');PM=Array.from({length:10},(_,i)=>{const q=mkPack(sel,tb,tt);q.n=i;return q});const w=Math.min(view.w*.30,150,(view.h-300)/2/1.62),gx=Math.min((view.w-w-14)/4,w*.95),cy=view.h*.43;
+ const at=i=>{const r=i>4?1:0,c=i%5-2;return{p:oAt(view.w/2+c*gx,cy+(r?1:-1)*w*.84+Math.abs(c)*w*.06),s:oScale(w)/W3,z:-c*.055}};PM.forEach((q,i)=>{const t=at(i);q.t=t;q.g.position.set(t.p.x,t.p.y-9,(i%5)*.06);q.g.scale.setScalar(t.s);q.g.rotation.set(.05,.16,t.z);wait(.05*i).then(()=>tw(.42,k=>q.g.position.y=t.p.y-9*(1-eo(k))));q.g.position.z=(i%5)*.08+(i>4?.5:0)});se('shRiffle',.9);await wait(.6);if(gen!==G0)return;busy=0;pk=pkT=0;tenPk=0}
 let tenPk=0;
 async function rip(i,sr){const q=PM[i];if(!q||q.done)return;q.done=1;se('shLift',.7);if(sr)navigator.vibrate?.([20,40,60]);const st=q.st,s=q.t.s,top=q.g.localToWorld(V(0,HB/2,.2)),p0=st.position.clone(),c=sr?'#ffffff':'#ffe2a0';tw(.22,k=>q.cut(k)).then(()=>tw(.5,k=>{st.position.set(p0.x+k*2,p0.y+k*2.4-k*k,k*2);st.rotation.set(k*2.6,k,-k*3)}).then(()=>st.visible=false));await wait(.14);plate('glow',top,s*2.2,sr?1.3:.7,sr?'#ff9ae0':'#ffe9b8',{scene:O,flat:1,front:1,z:top.z+.1,g:sr?2:1.2,ro:13});oBurst(top,sr?90:34,c,{v:sr?4:2.8,a:1.57,sp:.9,w:s,hue:sr,i:4,s:sr?.12:.08,gr:-2.4,l:1.1})}
 async function open10(){if(busy)return;busy=1;const G0=gen;info('');btns([]);if(!UNLIMITED_PACKS)save.tickets-=10;const packs=[];for(let i=0;i<10;i++)packs.push(rollPack());
@@ -155,7 +157,7 @@ gl.addEventListener('pointermove',e=>{if(!on||!d||e.pointerId!==d.id)return;cons
  else if(mode==='ten'&&!busy){const k=clamp(Math.abs(dx)/(view.w*.55),0,1);tenPk=k;PM.forEach((q,i)=>q.cut(clamp((k*1.6-(i%5)*.16)*.35,0,.35)));if(k>=1){d=null;open10()}}
  else if(mode==='flip'&&cur>=0){swing.ty=clamp(dx*.006,-.5,.5);swing.tx=clamp(dy*.005,-.38,.38)}});
 const upP=e=>{if(!d||e.pointerId!==d.id)return;const q=d;d=null;if(!on||e.type==='pointercancel')return;const dx=e.clientX-q.x,dy=e.clientY-q.y,tap=q.m<9;swing.tx=swing.ty=0;
- if(mode==='pick'){if(tap){const r=e.clientX>view.w*.80&&sel===0?1:e.clientX<view.w*.20&&sel===1?0:-1;if(r>=0)setSel(r);else if(Math.abs(e.clientY-packY())<packW()*.8&&packsLeft())toTear()}else if(Math.abs(dx)>34)setSel(clamp(sel+(dx<0?1:-1),0,1));return}
+ if(mode==='pick'){if(tap){const r=e.clientX>view.w*.80&&sel===0?1:e.clientX<view.w*.20&&sel===1?0:-1;if(r>=0)setSel(r);else if(Math.abs(e.clientY-packY())<packW()*.9&&packsLeft())toTear()}else if(Math.abs(dx)>34)setSel(clamp(sel+(dx<0?1:-1),0,1));return}
  if(mode==='tear'){if(tap)autoTear();else pkT=0;return}
  if(mode==='ten'&&!busy){if(tap)open10();else{PM.forEach(q=>{const a=q.k;tw(.2,k=>!q.done&&q.cut(a*(1-k)))})}return}
  if(mode==='flip'&&next&&(tap||dy<-50)){next();return}
@@ -166,7 +168,7 @@ async function autoTear(){if(busy)return;const G0=gen,a=pkT;await tw(.5,k=>{if(g
 let spN=0;const spark=()=>{if(++spN%2)return;const c=PM[sel];if(!c)return;const p=c.g.localToWorld(V((pk-.5)*W3,HB/2,.15));oBurst(p,9,'#ffe2a0',{v:2.6,up:.8,i:4,s:.08,gr:-4,l:.55});if(spN%6===0)se('shTwist',.35)};
 
 tick.push((dt,raw)=>{if(!on)return;const k=1-Math.exp(-raw*10),n=uT.value;
- if((mode==='pick'||mode==='tear'||mode==='open')&&PM.length===2){if(!d&&mode==='pick'){x+=(sel-x)*k;aim.y+=(0-aim.y)*k}const T_=mode!=='pick',w=packW()*(T_?1.12:1),s=oScale(w)/W3;rx+=((T_?.10:.09+Math.sin(n*.8)*.05-aim.y)-rx)*k;ry+=((T_?-.10+pk*.16+Math.sin(n*.9)*.04:.28+Math.sin(n*.62)*.16)-ry)*k;pk+=(pkT-pk)*(1-Math.exp(-raw*16));
+ if((mode==='pick'||mode==='tear'||mode==='open')&&PM.length===2){if(!d&&mode==='pick'){x+=(sel-x)*k;aim.y+=(0-aim.y)*k}const T_=mode!=='pick',w=packW(),s=oScale(w)/W3;rx+=((T_?.10:.09+Math.sin(n*.8)*.05-aim.y)-rx)*k;ry+=((T_?-.10+pk*.16+Math.sin(n*.9)*.04:.28+Math.sin(n*.62)*.16)-ry)*k;pk+=(pkT-pk)*(1-Math.exp(-raw*16));
   PM.forEach((q,i)=>{const off=i-x,a=Math.min(1,Math.abs(off));if(mode==='open'&&i===sel){q.cut(Math.min(1.6,q.k+raw*4));return}const hide=T_&&i!==sel;q.g.visible=!hide;const p=oAt(view.w/2+off*view.w*.62,packY());q.g.position.lerp(V(p.x,p.y+Math.sin(n*1.1+i)*.03,-a*1.6),q.init?k:1);q.init=1;q.g.scale.setScalar(q.g.scale.x===1?s:q.g.scale.x+(s-q.g.scale.x)*k);q.g.rotation.set(rx,ry-off*.5-(mode==='pick'&&d?(x-d.x0)*.6:0),0);q.sel(1-.45*a);q.cut(i===sel&&T_?pk:0)});
   seam.visible=mode==='tear';if(seam.visible){const q=PM[sel];seam.position.copy(q.g.localToWorld(V(0,HB/2-HT*.02,.16)));seam.rotation.copy(q.g.rotation);seam.scale.setScalar(q.g.scale.x);seam.material.uniforms.k.value=pk;seam.material.uniforms.a.value+=(1.2-seam.material.uniforms.a.value)*k*.4}else seam.material.uniforms.a.value=0}
  if(mode==='flip'){swing.x+=(swing.tx-swing.x)*k;swing.y+=(swing.ty-swing.y)*k;const s=shown[cur];if(s&&s.c&&!s.flip&&next){s.c.g.rotation.set(swing.x+Math.sin(n*.8)*.07,swing.y+Math.cos(n*.7)*.17,0)}}

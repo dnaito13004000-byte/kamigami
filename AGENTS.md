@@ -61,4 +61,5 @@
 - 記録は localStorage の `kamigami-v1`。`v1/` と共用なので、項目は足すだけにして、名前や意味を変えない
 - `sw.js` が js と css を毎回最新にするので、`?v=` の書き換えは要らない
 - 動かすとき：`python3 -m http.server 8000`
+- パックの表紙は `python3 tools/pack3d/cover.py` で作る。封のあいだはカードと同じ 2:3
 - 効果音は CC0 のものだけ。出どころは `sfx/README.md`

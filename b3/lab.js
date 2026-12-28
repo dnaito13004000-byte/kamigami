@@ -9,7 +9,7 @@ import * as ui from './ui.js';
 import {resetEnd,opening} from './acts.js';
 import {GODS,homeReady,homeShow,toFoe,setOpen,setFight,_h} from './home.js';
 import {packReady,packShow,setNav,_p} from './pack.js';
-window.B3VER='12/28 20:17';
+window.B3VER='12/29 01:20';
 
 GX.gen=0;GX.speed=ui.speed0();GX.fixBroken=true;
 const loadEl=$('#load'),bar=$('#bar');let shown=true;const loading=(on,t)=>{shown=on;if(on){bar.style.width='0';loadEl.firstChild.data=t||'神々の一手'}loadEl.classList.toggle('off',!on)};
