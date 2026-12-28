@@ -5,6 +5,7 @@ import {mkCard,drop,paint,colOf,FOIL,drawFull,godSrc} from './card.js';
 import {se} from './fx.js';
 import {world,eye} from './world.js';
 import * as ui from './ui.js';
+import {taleSub} from './tale.js';
 export const GODS=[20,24,21,23,22,2,0,3,5,10];
 const el=$('#home'),gl=$('#gl'),SER='Sh,"Hiragino Mincho ProN",serif',SAN='"Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif';
 let mode='',idx=0,foe=1,hand=[],open=()=>{},busy=0,out=0;
@@ -14,8 +15,8 @@ export const me=()=>GODS[idx],foeId=()=>GODS[foe];
 const cur=()=>GODS[mode==='foe'?foe:idx],nm=id=>GOD_CARDS[id].name;
 
 // ---------- メニューの札 ----------
-const ITEMS=[{k:'story',t:'ストーリー',a:2,c:['#2b4ea8','#101f52'],off:1},{k:'deck',t:'デッキ',a:3,c:['#1f7a74','#0a322f'],off:1},{k:'duel',t:'対戦',a:0,c:['#b3261c','#4a0b10'],big:1},{k:'pack',t:'パック',a:1,c:['#6a3bc0','#25104f']},{k:'album',t:'図鑑',a:4,c:['#8a6420','#33230a'],off:1}];
-const sub=q=>q.off?'準備中':q.k==='duel'?nm(me())+'で戦う':q.k==='pack'?(save.pending&&save.pending.length?'開封の途中':packsLeft()?'チケット'+packLabel()+'枚':'勝つともらえる'):'';
+const ITEMS=[{k:'story',t:'ストーリー',a:2,c:['#2b4ea8','#101f52']},{k:'deck',t:'デッキ',a:3,c:['#1f7a74','#0a322f'],off:1},{k:'duel',t:'対戦',a:0,c:['#b3261c','#4a0b10'],big:1},{k:'pack',t:'パック',a:1,c:['#6a3bc0','#25104f']},{k:'album',t:'図鑑',a:4,c:['#8a6420','#33230a'],off:1}];
+const sub=q=>q.off?'準備中':q.k==='story'?taleSub():q.k==='duel'?nm(me())+'で戦う':q.k==='pack'?(save.pending&&save.pending.length?'開封の途中':packsLeft()?'チケット'+packLabel()+'枚':'勝つともらえる'):'';
 function drawItem(q){return (g,W)=>{const Hh=W*1.5,s=W/384,im=art;g.clearRect(0,0,W,Hh);g.fillStyle='#0e0b30';g.fillRect(0,0,W,Hh);if(im)g.drawImage(im,q.a*384,0,384,400,0,0,W,W*400/384);let z=g.createLinearGradient(0,270*s,0,410*s);z.addColorStop(0,'#0e0b3000');z.addColorStop(1,'#0e0b30');g.fillStyle=z;g.fillRect(0,270*s,W,142*s);
  // 名前の帯
  const y=356*s,h=122*s;z=g.createLinearGradient(0,y,0,y+h);z.addColorStop(0,q.c[0]);z.addColorStop(1,q.c[1]);g.fillStyle=z;g.beginPath();g.moveTo(8*s,y+h/2);g.lineTo(30*s,y);g.lineTo(W-30*s,y);g.lineTo(W-8*s,y+h/2);g.lineTo(W-30*s,y+h);g.lineTo(30*s,y+h);g.closePath();g.fill();g.strokeStyle='#f0cf7c';g.lineWidth=5*s;g.stroke();

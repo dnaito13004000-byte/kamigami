@@ -14,12 +14,12 @@ const foeMark=f=>f===p?'c':'p',meMark=f=>f===p?'p':'c';
 // 起きた効果を、操作の帯の上に短く出す（数字で見えている攻撃と反撃は省く）
 const note=(kind,L0)=>{let t=String(latest||'');if(kind==='skill'&&L0&&t.startsWith(L0))t=t.slice(L0.length);let L=t.split('　').map(x=>x.trim()).filter(Boolean);if(kind!=='skill')L=L.slice(1);L=L.filter(x=>!/ダメージ・反撃|^神殿が/.test(x));if(L.length)ui.say(L.slice(-3).join('\n'),2400+L.length*600)};
 // ---------- 攻撃 ----------
-GX.strike=async(f,u,d,v)=>{const H0=vw.hold;await settled();H0.n++;let ok=0;
+GX.strike=async(f,u,d,v)=>{const H0=vw.hold;await settled();H0.n++;let ok=0;/* GX.on○○ は、ストーリーで対戦の途中に漫画のコマを出す所 */
  try{const A=U_(u),B=v?U_(v):null,w=W_(d);if(!A||v&&!B){resolveStrike(f,u,d,v);ok=1}
   if(!ok)await run(async()=>{const c0=A.c,k=A.kind,col=KC[k],sh=v?null:w.shr[w.shr.length-1],T0=B?B.c.g.position.clone():sh?sh.g.position.clone():V(0,ROW[foeMark(f)],.15);A.c.rimT=0;ui.lite();
    const uh=u.hp,vh=v&&v.hp,shB=v?(v.shield||0):0,shA=u.shield||0;resolveStrike(f,u,d,v);const H=f.hitInfo||{},dv=v?(f.hitInfo?H.v:vh-v.hp):0,du=v?(f.hitInfo?H.u:uh-u.hp):0,fin=!!ending,over=f.overflowHit,th=f.thunderHit,sp=f.spearHit;f.thunderHit=f.spearHit=null;const why=zeroWhy;zeroWhy='';
    // 構える → 突っ込む
-   c0.lock=1;const z=c0.g.position.clone(),dd=T0.clone().sub(z),dir=dd.clone().normalize();focus(T0,fin?.34:.2);se('pick');if(f===c){c0.rimT=1;if(B)B.c.rimT=1;await wait(.26)}
+   c0.lock=1;const z=c0.g.position.clone(),dd=T0.clone().sub(z),dir=dd.clone().normalize();if(fin&&GX.onFin)await GX.onFin(f);focus(T0,fin?.34:.2);se('pick');if(f===c){c0.rimT=1;if(B)B.c.rimT=1;await wait(.26)}
    await tw(.24,t=>{const e=eo(t);c0.g.position.set(z.x-dir.x*.28*e,z.y-dir.y*.28*e,z.z+.8*e);c0.g.rotation.x=-dir.y*.3*e;c0.g.rotation.y=dir.x*.3*e;c0.u.uHot.value=.4*t});c0.rimT=0;if(B)B.c.rimT=0;se('dash',.8);
    const s=c0.g.position.clone(),e=T0.clone().sub(dir.clone().multiplyScalar(((A.slot?MS:HS)*.75+(B?(B.slot?MS:HS)*.75:.3))*(B?.82:.9)));e.z=.5;if(fin)clock.slow=.45;
    await tw(.15,t=>{c0.g.position.lerpVectors(s,e,ei(t));c0.g.rotation.x=-dir.y*(.3-.62*t);burst(c0.g.position,3,col,{w:.4,h:.5,v:.4,z:.4,i:4,s:.08,l:.35,gr:0})});
@@ -97,14 +97,14 @@ async function stackFx(f,R_,U0,c0){const e=R_.u,w=W_(f);if(!e||!U0){if(c0)drop(c
  if(!U0.e.tok)orb(g.clone(),pileP(f,1),cA,{d:.42,s:.22,arc:.9});
  c1.lock=0;if(R_.ready||hasteOf(f,e))popText(U,'すぐ攻撃できる','up');
  if(e.hp>0&&f.units.includes(e)&&e.max!==b[1]){U.hp=e.hp;U.max=e.max;redraw(U)}await wait(.42);note('play');const D=diff();await flush({src:D.dmg.length?U:null,kind:U.kind});unfocus()}
-GX.stack=async(f,i,m)=>{const H0=vw.hold;await settled();const k=f.hand[i],U0=U_(m);H0.n++;try{const r=stackPlay(f,i,m);if(!r){lay.held=null;return false}await run(async()=>stackFx(f,r,U0,takeCard(f,k)))}finally{H0.n--}
+GX.stack=async(f,i,m)=>{const H0=vw.hold;await settled();if(GX.onPlay)await GX.onPlay(f,f.hand[i]);const k=f.hand[i],U0=U_(m);H0.n++;try{const r=stackPlay(f,i,m);if(!r){lay.held=null;return false}await run(async()=>stackFx(f,r,U0,takeCard(f,k)))}finally{H0.n--}
  render();await shrineReveal(f,null,foeOf(f));await shrineReveal(foeOf(f),null,f);return true};
 GX.freeStack=async(f,k,m)=>{const H0=vw.hold;await settled();const U0=U_(m);H0.n++;try{f.hand.push(k);const r=stackPlay(f,f.hand.length-1,m,1);if(!r){f.hand.pop();return false}await run(async()=>{const c0=mkHand(k,1);c0.lock=1;c0.g.position.copy(lay.brk&&lay.brk.at||V(0,MIDY,1));c0.g.scale.setScalar(.5);c0.g.rotation.set(TILT,Math.PI,0);await stackFx(f,r,U0,c0)})}finally{H0.n--}render();return true};
-GX.doPlay=async(f,i,t)=>{const H0=vw.hold;await settled();const k=f.hand[i];H0.n++;try{if(!play(f,i,t)){if(f===p){latest='その対象には使えません';ui.say(latest)}lay.held=null;return false}await run(async()=>playFx(f,k,t,takeCard(f,k)))}finally{H0.n--}
+GX.doPlay=async(f,i,t)=>{const H0=vw.hold;await settled();const k=f.hand[i];if(GX.onPlay)await GX.onPlay(f,k);H0.n++;try{if(!play(f,i,t)){if(f===p){latest='その対象には使えません';ui.say(latest)}lay.held=null;return false}await run(async()=>playFx(f,k,t,takeCard(f,k)));if(GX.onDone)await GX.onDone(f,k)}finally{H0.n--}
  render();await shrineReveal(f,null,foeOf(f));await shrineReveal(foeOf(f),null,f);return true};
 
 // ---------- 神殿が割れたとき（破殿解放） ----------
-GX.freeUse=async(f,k,t)=>{const H0=vw.hold;await settled();H0.n++;try{f.hand.push(k);const i=f.hand.length-1;f.mp+=costOf(k);const ok=play(f,i,t);if(!ok){f.mp-=costOf(k);return false}latest='破殿解放！ '+latest;
+GX.freeUse=async(f,k,t)=>{const H0=vw.hold;await settled();H0.n++;try{f.hand.push(k);const i=f.hand.length-1;f.mp+=costOf(k);const ok=play(f,i,t);if(!ok){f.mp-=costOf(k);return false}latest='破殿解放！ '+latest;if(GX.onFree)await GX.onFree(f,k);
   await run(async()=>{const c0=mkHand(k,1);c0.lock=1;const b=lay.brk&&lay.brk.at||V(0,MIDY,1);c0.g.position.copy(b);c0.g.scale.setScalar(.5);c0.g.rotation.set(TILT,Math.PI,0);if(isSum(k)){await playFx(f,k,t,c0)}else{c0.free=1;await playFx(f,k,t,c0)}})}finally{H0.n--}render();return true};
 GX.breachOne=async(f,k)=>{await settled();await gaugeUp(f);const mine=f===p&&!window.__autoP&&!window.__autoBattle,can=freeLegal(f,k),st=!can&&STACK.breach?stackList(f,k,1):[];
  if(!mine){let t,B=null;if(st.length){f.hand.push(k);B=stackBest(f,1,f.hand.length-1);f.hand.pop()}if(can&&SP[k]&&SP[k].tgt){t=aiTarget(f,k);if(!t||t==='none')t=spTargets(f,k)[0]}await settled();
@@ -123,14 +123,14 @@ GX.ascend=async f=>{const H0=vw.hold;if(!(canEvolve(f)||canAwaken(f))||(f===p&&b
 const newFace=(f,U)=>{U.src=null;U.hp=U.e.hp;U.max=U.e.max;U.atk=atkOf(U.e);U.shield=U.e.shield||0;const r=['N','R','SR','R','SR'][routeStage(f)];setCol(U.c,U.col,FOIL[r]);const m=U.c;S.remove(m.g);const n=mkCard({col:U.col,foil:FOIL[r]});n.p.copy(m.p);n.s=m.s;n.lock=1;n.field=1;n.g.position.copy(m.g.position);n.g.rotation.copy(m.g.rotation);n.g.scale.copy(m.g.scale);n.u.uHot.value=m.u.uHot.value;n.u.uWhite.value=m.u.uWhite.value;n.U=U;U.c=n;drop(m);redraw(U,1)};
 async function evolve(f,U){const col=U.col,q=rest(U),F0=front(f===p?.42:.36,view.w*.42,3),up=F0.p,us=F0.s;stage.dim=.7;focus(q,.24);se('evolve');U.c.lock=1;plate('rune',V(q.x,q.y,0),1.7,2.1,col,{flat:1,z:.03,ro:2});
  await tw(.75,t=>{const e=io(t);U.c.g.position.lerpVectors(q,up,e);U.c.g.rotation.set(TILT*e,Math.PI*2*ei(t),0);U.c.g.scale.setScalar(HS+(us-HS)*e);U.c.u.uWhite.value=ei(t)*1.6;U.c.u.uHot.value=t;const a=rnd(0,6.28),r=rnd(1.4,2.4);burst(V(up.x+Math.cos(a)*r,up.y+Math.sin(a)*r*.8,up.z),2,col,{v:.1,z:.1,i:6,s:.07,l:.6,gr:0,to:up})});
- newFace(f,U);plate('pillar',V(up.x,up.y+1,up.z),3,1,col,{z:up.z-.2});plate('rays',up,2.8,1.3,col,{z:up.z-.25,g:1.7});burst(up,130,col,{v:4.6,i:7,s:.09});burst(up,40,'#fff6dc',{v:3,i:8,s:.13,l:.6});flash(.1,.45,'#fff0d0');light(up,col,50,.6);ui.banner(stageOf(f.id,routeStage(f)).name,'進化',col);
+ if(GX.onEvo)await GX.onEvo(f);newFace(f,U);plate('pillar',V(up.x,up.y+1,up.z),3,1,col,{z:up.z-.2});plate('rays',up,2.8,1.3,col,{z:up.z-.25,g:1.7});burst(up,130,col,{v:4.6,i:7,s:.09});burst(up,40,'#fff6dc',{v:3,i:8,s:.13,l:.6});flash(.1,.45,'#fff0d0');light(up,col,50,.6);ui.banner(stageOf(f.id,routeStage(f)).name,'進化',col);
  anim(.5,t=>{U.c.u.uWhite.value=1.6*(1-t);U.c.u.uHot.value=1-t});await tw(1.05,t=>{U.c.g.rotation.set(TILT+Math.sin(t*3.14)*.12,Math.sin(t*6.28)*.2,0);U.c.g.scale.setScalar(us*(1+.18*eo(Math.min(1,t*3))))});await slam(f,U,up,q)}
 async function slam(f,U,up,q){const s=U.c.g.scale.x,rx=U.c.g.rotation.x,ry=U.c.g.rotation.y;se('dash',.9);await tw(.2,t=>{U.c.g.position.lerpVectors(up,q,ei(t));U.c.g.rotation.set(rx*(1-t),ry*(1-t),0);U.c.g.scale.setScalar(s+(HS-s)*t)});stage.dim=0;U.c.lock=0;se('land');IMPACT[U.kind](V(q.x,q.y,.2),1.2);ring(V(q.x,q.y,0),U.col,3.2,.8);ring(V(q.x,q.y,0),'#fff0c8',2.4,.6);
  // まわりの札が、風圧で一度だけ浮く
  for(const w of[W.p,W.c])for(const x of w.units.values())if(x!==U){const d=x.c;anim(.5,t=>d.lift=Math.sin(t*3.14)*.35,()=>d.lift=0)}await wait(.45);unfocus();syncStatic()}
 async function awaken(f,U){const q=rest(U),st=routeStage(f),col=U.col,k=U.kind;stage.dim=.8;U.c.lock=1;se('gather');focus(q,.26);const a=U.c.g.position.clone(),F0=front(f===p?.44:.37,view.w*.44,3),up=F0.p;
  await tw(.6,t=>{const e=io(t);U.c.g.position.lerpVectors(a,up,e);U.c.g.rotation.set(TILT*e,0,0);U.c.g.scale.setScalar(HS+(F0.s-HS)*e);U.c.u.uWhite.value=ei(t)*2;U.c.u.uHot.value=t*1.5;burst(V(up.x+rnd(-1.8,1.8),up.y+rnd(-1.6,1.6),up.z),3,col,{v:.1,i:6,s:.07,l:.5,gr:0,to:up})});flash(.2,.45,'#fff');
- let mv=false;if(!calmFX&&!GX.fast){GX.pause=1;try{if(f.id===0&&f.route==='asura'){await playAsuraVideo();mv=true}else if(SR_VIDEO[f.id])mv=await playSrVideo(f.id)}catch(e){console.error(e)}GX.pause=0}
+ let mv=false;if(GX.onAwk&&await GX.onAwk(f));else if(!calmFX&&!GX.fast){GX.pause=1;try{if(f.id===0&&f.route==='asura'){await playAsuraVideo();mv=true}else if(SR_VIDEO[f.id])mv=await playSrVideo(f.id)}catch(e){console.error(e)}GX.pause=0}
  // 手前に大きく：顕現した姿
  newFace(f,U);U.c.g.visible=false;const src=godSrc(f.id,st,1),s=stageOf(f.id,st),e=U.e;bigCard({W:896,col,foil:1,dep:src,draw:(g,w)=>drawFull(g,w,f.id,{st,src,hp:e.hp,atk:atkOf(e)})});const w0=Math.min(view.w*.8,(view.h*.68)/1.5);bigPlace(view.w/2,view.h*.45,w0);veil(1);ui.banner(s.name,'覚醒',col,2.1);se('awaken');const B=big.c,home=big.home.clone(),o={scene:O,flat:1,front:1};
  plate('rays',V(0,0,-.6),4.4,2.1,col,{...o,front:0,z:-.6,g:.8,ro:-5});plate('blast',V(0,0,-.4),3.6,1,k==='fire'?'#ff5a18':col,{...o,front:0,z:-.4,ro:-4});if(k==='myst')plate('vortex',V(0,0,-.5),3.8,1.8,col,{...o,front:0,z:-.5,ro:-4});

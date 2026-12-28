@@ -43,7 +43,7 @@ const F='Sh,"Hiragino Mincho ProN",serif',G='"Hiragino Sans","Noto Sans JP","Not
 export const colOf=k=>{try{const t=typeof k==='number'&&GOD_CARDS[k]?GOD_CARDS[k].type:colorOf(k)||colorOf(sumId(k));return (TYPE[t]||NONE).c}catch(e){return NONE.c}};
 export const typeOf=k=>{try{return typeof k==='number'&&GOD_CARDS[k]?GOD_CARDS[k].type:colorOf(k)||colorOf(sumId(k))||''}catch(e){return ''}};
 const HD={20:'zeus',21:'poseidon',22:'anubis',23:'odin',24:'loki',2:'raiga',3:'hayate',5:'kodama',10:'oboro',0:'kagura'};
-export const godSrc=(id,st,hd)=>hd&&(st===2||st===4)?'hd/'+(st===4?'asura':HD[id])+'.webp':cardImg(id,st);
+export const godSrc=(id,st,hd)=>hd&&HD[id]&&(st===2||st===4)?'hd/'+(st===4?'asura':HD[id])+'.webp':cardImg(id,st);
 export const srcOf=k=>{if(typeof k==='number')return GOD_CARDS[k]?cardImg(k,0):'cards/expansion/g'+k+'.webp'+CARD_V;if(EXP_CARDS[k])return 'cards/expansion/'+k+'.webp'+CARD_V;const m=/^g(\d+)$/.exec(k);if(m)return GOD_CARDS[+m[1]]?cardImg(+m[1],0):'cards/expansion/'+k+'.webp'+CARD_V;return 'cards/starter/'+STARTER_ART[k]+'.webp'+CARD_V};
 // 効果文：意味の切れ目で折り返し、枠いっぱいの大きさにする
 const LC=new Map();

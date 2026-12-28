@@ -20,6 +20,8 @@ export const manaAt=f=>{const r=(f===p?$('#mana'):$('#fmana')).getBoundingClient
 export const pulseMana=f=>{const e=f===p?$('#mana'):$('#fmana');e.classList.remove('pulse');void e.offsetWidth;e.classList.add('pulse')};
 export const lite=()=>{tipOff();if(!pickM)say('')};
 
+// ストーリーの案内中は、教えている操作だけを受け付ける（ok＝やってよいか、see＝光らせるか。b3/tale.js が決める）
+const ok_=(...a)=>!GX.gate||GX.gate(...a),see=(...a)=>!GX.see||GX.see(...a);
 // ---------- 数字とボタン ----------
 // 重ね召喚：場がいっぱいでも、しもべに重ねれば出せる札
 const stacks=k=>legal(p,k)?[]:stackList(p,k),playable=k=>legal(p,k)||stackList(p,k).length>0,noWhy=k=>playable(k)?'':stackWhy(p,k)||whyNot(p,k),payOf=(k,L)=>{const a=L.map(m=>stackPay(k,m)),x=Math.min(...a),y=Math.max(...a);return x===y?'神力'+x:'神力'+x+'〜'+y};
@@ -28,17 +30,17 @@ const foesOf=u=>c.units.filter(v=>v.hp>0&&(v.hero?!heroLocked(p,u,c)&&firstHit(u
 const skName=k=>k.kind==='asura'?'修羅の力':k.name;
 let hinted=0;
 export function hud(){if(!p||!c||!GX.on)return;const m=turn===p&&!busy&&!ending&&!locked,my=m&&!pickM&&!window.__autoBattle;
- $('#mana b').textContent=p.mp;$('#mana i').textContent='/'+p.max;$('#mana').classList.toggle('can',my&&!p.charged&&p.hand.length>0);$('#fmana b').textContent=c.mp;$('#fmana i').textContent='/'+c.max;
+ $('#mana b').textContent=p.mp;$('#mana i').textContent='/'+p.max;$('#mana').classList.toggle('can',my&&!p.charged&&p.hand.length>0&&see('mana'));$('#fmana b').textContent=c.mp;$('#fmana i').textContent='/'+c.max;
  for(const [f,id] of[[p,'#soul'],[c,'#fsoul']]){const e=$(id),n=f.souls||0,on=n>0||f.id===22;e.hidden=!on;if(on)e.querySelector('b').textContent=n}
- const k=skillOf(p),s=$('#skill');s.hidden=!k;if(k){const ok=my&&canSkill(p);s.disabled=!ok;s.classList.toggle('on',ok);s.querySelector('span').textContent=skName(k);s.querySelector('small').textContent=p.skillUsed?'使用済み':k.cost?'神力'+k.cost:'神力なし'}
- const a=$('#asc'),ev=p.stage===0&&p.gauge>=ASCEND.evolve.gauge,aw=p.stage===1&&p.shrineBroken;a.hidden=!(ev||aw);if(!a.hidden){const co=ev?ASCEND.evolve.cost:ASCEND.awaken.cost,ok=my&&(ev?canEvolve(p):canAwaken(p));a.disabled=!ok;a.classList.toggle('on',ok);a.querySelector('span').textContent=ev?'進化':'覚醒';a.querySelector('small').textContent=p.mp<co?'神力'+co+'が必要':'神力'+co}
- const t=$('#turn'),rest_=my&&(p.units.some(canAct)||p.hand.some(playable)||canSkill(p)||!p.charged&&p.hand.length>0);t.disabled=!my;t.classList.toggle('on',my&&!rest_);t.textContent=turn===p&&!ending?'ターン終了':'相手の番';
- document.body.classList.toggle('acting',turn===p&&!my&&!pickM);$('#auto').hidden=!window.__autoBattle;document.body.classList.toggle('mine',my);rims();if(my&&!hinted&&!D&&!pk&&p.hand.some(k=>stacks(k).length)){hinted=1;P_('kamigami-b3-stack',1);say('場がいっぱいでも、しもべは重ねて出せます\n手札から、重ねたいしもべまで引く',6000)}}
+ const k=skillOf(p),s=$('#skill');s.hidden=!k;if(k){const ok=my&&canSkill(p)&&see('skill');s.disabled=!ok;s.classList.toggle('on',ok);s.querySelector('span').textContent=skName(k);s.querySelector('small').textContent=p.skillUsed?'使用済み':k.cost?'神力'+k.cost:'神力なし'}
+ const a=$('#asc'),ev=p.stage===0&&p.gauge>=ASCEND.evolve.gauge,aw=p.stage===1&&p.shrineBroken&&!GX.tale;a.hidden=!(ev||aw);if(!a.hidden){const co=ev?ASCEND.evolve.cost:ASCEND.awaken.cost,ok=my&&(ev?canEvolve(p):canAwaken(p))&&see('asc');a.disabled=!ok;a.classList.toggle('on',ok);a.querySelector('span').textContent=ev?'進化':'覚醒';a.querySelector('small').textContent=p.mp<co?'神力'+co+'が必要':'神力'+co}
+ const t=$('#turn'),rest_=my&&(p.units.some(canAct)||p.hand.some(playable)||canSkill(p)||!p.charged&&p.hand.length>0);t.disabled=!my||!see('end');t.classList.toggle('on',my&&(GX.see?see('end'):!rest_));t.textContent=turn===p&&!ending?'ターン終了':'相手の番';
+ document.body.classList.toggle('acting',turn===p&&!my&&!pickM);$('#auto').hidden=!window.__autoBattle;document.body.classList.toggle('mine',my);rims();if(my&&!hinted&&!GX.tale&&!D&&!pk&&p.hand.some(k=>stacks(k).length)){hinted=1;P_('kamigami-b3-stack',1);say('場がいっぱいでも、しもべは重ねて出せます\n手札から、重ねたいしもべまで引く',6000)}}
 // 明るさ：いま使える手札・動ける味方をはっきり明るく、使えない手札は少し沈める
-function rims(){const my=mine(),own=turn===p&&!ending&&!window.__autoBattle;for(const U of W.p.units.values()){U.c.rimT=pickM?pickM.has(U.e)?1:0:sel===U.e?1.3:my&&canAct(U.e)?.5:0;U.c.dimT=pickM&&!pickM.has(U.e)?1:0;U.c.lift=sel===U.e?.35:U.c.lift>0&&!D?0:U.c.lift||0}
+function rims(){const my=mine(),own=turn===p&&!ending&&!window.__autoBattle;for(const U of W.p.units.values()){U.c.rimT=pickM?pickM.has(U.e)?1:0:sel===U.e?1.3:my&&canAct(U.e)&&see('atk',U.e)?.5:0;U.c.dimT=pickM&&!pickM.has(U.e)?1:0;U.c.lift=sel===U.e?.35:U.c.lift>0&&!D?0:U.c.lift||0}
  const su=sel||D&&D.k==='atk'&&D.go&&D.u;for(const U of W.c.units.values()){const ok=pickM?pickM.has(U.e):su?foesOf(su).includes(U.e):false;U.c.rimT=ok?(D&&D.t===U?1.7:1):0;U.c.dimT=(pickM||su)&&!ok?1:0;}
  const so=su&&!pickM&&shrineOK(su);for(const s of W.c.shr)s.rimT=so?(D&&D.t==='shrine'?1.7:.9):.16;for(const s of W.p.shr)s.rimT=.16;stage.dim=pickM?.65:su?.35:stage.dim===.65||stage.dim===.35?0:stage.dim;
- W.p.hand.forEach(x=>{const ok=own&&playable(x.key);x.rimT=ok&&!pickM&&!sel&&!locked?.5:0;x.dimT=pickM?x!==pickM.card?.8:0:x===pk||ok||!own?0:.26;x.up=ok&&!pickM?.07:0})}
+ W.p.hand.forEach(x=>{const ok=own&&playable(x.key)&&see('card',x.key);x.rimT=ok&&!pickM&&!sel&&!locked?.5:0;x.dimT=pickM?x!==pickM.card?.8:0:x===pk||ok||!own?0:.26;x.up=ok&&!pickM?.07:0})}
 export const refresh=()=>{hud()};vw.onSync(()=>hud());
 let sel=null;const unsel=()=>{if(sel){const U=U_(sel);if(U)U.c.lift=0;sel=null;say('')}};
 export const act=async f=>{if(!mine())return;unsel();busy=true;hud();try{await f();await waitAsk()}catch(e){console.error(e)}finally{busy=false;render()}};
@@ -49,7 +51,7 @@ export function pick(list,prompt,o={}){return new Promise(res=>{unsel();const S_
 $('#pick').onclick=()=>{se('press');pickM&&pickM.done(null)};
 
 // ---------- 神の効果 ----------
-export const wantSkill=()=>act(async()=>{const k=skillOf(p);if(!k||!canSkill(p))return;busy=false;const alive=L=>L.filter(u=>u.hp>0),P=await(async()=>{
+export const wantSkill=()=>ok_('skill')&&act(async()=>{const k=skillOf(p);if(!k||!canSkill(p))return;busy=false;const alive=L=>L.filter(u=>u.hp>0),P=await(async()=>{
  if(k.kind==='grow')return{};if(k.kind==='asura'){const m=await choose('修羅の力',[{t:'修羅滅天',d:'このターン、相手のしもべを倒すたびに、もう1回攻撃できる',v:1},{t:'金剛不壊',d:'次の相手のターン、このカードが受けるダメージを1度だけ0にする',v:2}],'やめる');return m?{mode:m}:null}
  if(k.kind==='sac'){const m=await pick(mates(p),'生贄にする味方のしもべをタップ',{skill:1});if(!m)return null;const t=await pick(alive(c.units),'ダメージを与える敵をタップ',{skill:1});return t?{mate:m,t}:null}
  if(k.kind==='doom'){const t=await pick(mates(c),'破壊する敵のしもべをタップ',{skill:1});return t?{t}:null}
@@ -59,14 +61,14 @@ export const wantSkill=()=>act(async()=>{const k=skillOf(p);if(!k||!canSkill(p))
  return null})();if(!P)return;busy=true;hud();await runSkill(p,k,P)});
 
 // ---------- 手札を使う ----------
-async function useCard(c0,t){const k=c0.key,i=handIdx(c0);if(i<0)return;const s=SP[k],L=stacks(k);if(L.length)return useStack(c0,t,L);
+async function useCard(c0,t){const k=c0.key,i=handIdx(c0);if(i<0||!ok_('use',k))return;const s=SP[k],L=stacks(k);if(L.length)return useStack(c0,t,L);
  if(!legal(p,k)){say(noWhy(k)||'いまは使えません');return}
  if(!isSum(k)&&s&&s.tgt&&!t){t=await pick(spTargets(p,k),{foe:'対象の敵をタップ',foeMate:'対象の敵のしもべをタップ',ally:'対象の味方をタップ',allyMate:'対象の味方のしもべをタップ'}[s.tgt],{card:c0});if(!t)return}
  const j=handIdx(c0);if(j<0)return;lay.held=c0;await act(async()=>{if(t)await castSpell(p,j,t);else await doPlay(p,j)});lay.held=null}
 async function useStack(c0,t,L){const k=c0.key;if(!t)t=await pick(L,'重ねる味方のしもべをタップ'+payAsk(k,L),{card:c0});if(!t)return;const j=handIdx(c0);if(j<0)return;lay.held=c0;await act(async()=>stackCast(p,j,t));lay.held=null}
 // 同じ名前の札が2枚あるときも、触った札の番号を返す
 const handIdx=c0=>{const w=W.p.hand,n=w.slice(0,w.indexOf(c0)).filter(x=>x.key===c0.key).length;let q=-1;if(w.indexOf(c0)<0)return -1;for(let i=0,m=0;i<p.hand.length;i++)if(p.hand[i]===c0.key){if(m++===n){q=i;break}q=i}return q};
-const chargeCard=c0=>{if(p.charged){say('神力に置けるのは、1ターンに1枚まで');return}const i=handIdx(c0);if(i<0)return;lay.held=c0;act(async()=>chargeUI(p,i))};
+const chargeCard=c0=>{if(!ok_('mana',c0.key))return;if(p.charged){say('神力に置けるのは、1ターンに1枚まで');return}const i=handIdx(c0);if(i<0)return;lay.held=c0;act(async()=>chargeUI(p,i))};
 
 const payAsk=(k,L)=>{const a=[...L].sort((x,y)=>U_(x).slot-U_(y).slot),n=a.map(m=>stackPay(k,m));return n.length>1&&n[0]!==n[1]?`\n左は神力${n[0]}、右は神力${n[1]}`:`（神力${n[0]}）`};
 const STX='場のしもべに重ねて出す',stackSay=(k,m)=>`重ね召喚　神力${stackPay(k,m)}\n${stackReady(p,m)||hasteOf(p,{id:sumId(k)})?'出てすぐ攻撃できる':'攻撃は次の番から'}`;
@@ -104,7 +106,7 @@ addEventListener('pointerup',up);addEventListener('pointercancel',up);
 // 盤面や札の外を触って画面が切り替わったあと、同じ場所に出てきたボタンまで押されてしまうのを防ぐ
 for(const e of[gl,$('#sheet')])e.addEventListener('touchend',v=>{if(v.cancelable&&!(v.target.closest&&v.target.closest('button')))v.preventDefault()},{passive:false});
 const whyLocked=(u,v)=>v.hero?(c.shrines.length&&!t_pierce(p,u)?'神殿が残っている間は、主神を狙えません':mates(c).length?'しもべがいる間は、主神を狙えません':'2回目の攻撃は、相手のしもべだけを狙えます'):'狙われない効果がついています';
-const attack=(u,v)=>act(()=>strike(p,u,c,v||undefined));
+const attack=(u,v)=>ok_('atk',u,v||null)&&act(()=>strike(p,u,c,v||undefined));
 // 手札をのぞく：押した札が大きく持ち上がり、上に効果が出る
 let pk=null;
 function peek(c0){pk=c0;if(!pickM)say('');document.body.classList.add('peek');const w=Math.min(view.w*.46,lay.handH*1.02,196),py=view.h-lay.safeB-w*.75-8,px=clamp(c0.hx,w/2+6,view.w-w/2-6),z=3.1,a=at(px-w/2,py,z),b=at(px+w/2,py,z);c0.pp=at(px,py,z);c0.ps=a.distanceTo(b);c0.pinned=1;const k=c0.key,why=mine()?noWhy(k):'',L=mine()?stacks(k):[];$('#tip').innerHTML=`<b>${esc(cardLabel(k))}</b><small>${isSum(k)?'しもべ':'呪文'}　コスト${k==='scroll'?'X':cardCost(isSum(k)?sumId(k):k)}</small><p>${kw(cardFull(isSum(k)?sumId(k):k))}</p>${why?`<em>${esc(why)}</em>`:L.length?`<em class="st">場のしもべに重ねて出せる（${payOf(k,L)}）</em>`:''}`;$('#tip').style.bottom=(view.h-py+w*.75+10)+'px';$('#tip').classList.add('on');rims()}
@@ -138,13 +140,13 @@ export async function ask(title,msg,opts,skip){if(ending||!opts.length)return nu
 export const branch=f=>new Promise(res=>{const m=modal('cards two',`<div class="box"><h3>進化先を選ぶ</h3><p>選んだ道は、この試合のあいだ変わりません</p><div class="row"></div></div>`),r=m.querySelector('.row');for(const b of BRANCHES[f.id]){const s=stageOf(f.id,b.st),e=H('button','cd',`<img src="${cardImg(f.id,b.st)}" alt=""><b>${esc(s.name)}</b><small>攻${s.atk}　体${s.hp}</small><small class="ds">${esc(stageText(f.id,b.st).replace(/<[^>]+>/g,''))}</small>`);e.onclick=()=>{se('press');close(m);res(b.route)};r.append(e)}const e=H('button','gh','やめる');e.onclick=()=>{close(m);res(null)};m.firstChild.append(e)});
 const graveList=f=>{const g=f.grave||[];const m=modal('cards gv',`<div class="box"><h3>${f===p?'自分':'相手'}の墓地</h3><p>${g.length?g.length+'枚':'まだカードはありません'}</p><div class="row"></div></div>`),r=m.querySelector('.row');[...g].reverse().forEach(k=>{const e=H('button','cd',`<img src="${srcOf(isSum(k)?sumId(k):k)}" alt=""><b>${esc(cardLabel(k))}</b>`);e.onclick=()=>{close(m);show({...optCard(k),btns:[{t:'閉じる',v:null}]})};r.append(e)});const e=H('button','gh','閉じる');e.onclick=()=>close(m);m.firstChild.append(e)};
 // 神殿から出た札を見せる
-export async function breach(f,k,can,st=[]){se('awaken',.5);const o=optCard(k),why=st.length?'場のしもべに重ねて、コストなしで出せます':can?'':freeWhy(f,k);for(;;){const r=await show({...o,from:1,head:'破殿解放',kind:'割れた神殿の札　'+o.kind,force:1,good:st.length>0,btns:[{t:st.length?'重ねて出す':'コストなしで使う',v:'use',gold:1,off:!can&&!st.length},{t:'手札に加える',v:'hand'}],why});if(r!=='use')return['hand'];if(st.length){const m=await pick(st,'重ねる味方のしもべをタップ');if(!m)continue;return['stack',m]}if(SP[k]&&SP[k].tgt){const t=await pick(spTargets(f,k),SP[k].tgt.startsWith('foe')?'対象の敵をタップ':'対象の味方をタップ');if(!t)continue;return['use',t]}return['use']}}
+export async function breach(f,k,can,st=[]){se('awaken',.5);const o=optCard(k),why=st.length?'場のしもべに重ねて、コストなしで出せます':can?'':freeWhy(f,k);for(;;){const r=await show({...o,from:1,head:'破殿解放',kind:'割れた神殿の札　'+o.kind,force:1,good:st.length>0,btns:[{t:st.length?'重ねて出す':'コストなしで使う',v:'use',gold:1,off:!can&&!st.length},{t:'手札に加える',v:'hand',off:!see('hand')}],why});if(r!=='use')return['hand'];if(st.length){const m=await pick(st,'重ねる味方のしもべをタップ');if(!m)continue;return['stack',m]}if(SP[k]&&SP[k].tgt){const t=await pick(spTargets(f,k),SP[k].tgt.startsWith('foe')?'対象の敵をタップ':'対象の味方をタップ');if(!t)continue;return['use',t]}return['use']}}
 export async function reveal(f,k,can,st){const o=optCard(k);se('flip');bigCard(o);const w=Math.min(view.w*.56,view.h*.4/1.5);bigPlace(view.w/2,view.h*.4,w);const s=big.s,B=big.c;veil(.8);const e=$('#rv');e.innerHTML=`<small>破殿解放</small><b>${esc(cardLabel(k))}</b><p>${kw(o.text)}</p><em>${st?'しもべに重ねて出す':f===p?(can?'そのまま使う':'手札に加える'):can?'相手はそのまま使う':'相手の手札に加わる'}</em>`;e.classList.add('on');await tw(.4,t=>{B.g.scale.setScalar(s*(.35+.65*eo(t)));big.ry=Math.PI*(1-eo(t));B.u.uWhite.value=.8*(1-t)});await wait(1.35);e.classList.remove('on');veil(0);await tw(.18,t=>{B.g.scale.setScalar(s*(1-.4*t));B.u.uWhite.value=t});bigDrop()}
 
 // ---------- ボタン ----------
 $('#skill').onclick=()=>{se('press');wantSkill()};
-$('#asc').onclick=()=>{se('press');if(!mine())return;unsel();ascendUI(p)};
-$('#turn').onclick=async()=>{se('press');if(!mine())return;unsel();if(p.units.some(canAct)){const r=await choose('まだ攻撃できる味方がいます',[{t:'もどる',v:0},{t:'ターンを終了する',v:1}]);if(!r||!mine())return}enemyTurn()};
+$('#asc').onclick=()=>{se('press');if(!mine()||!ok_('asc'))return;unsel();ascendUI(p)};
+$('#turn').onclick=async()=>{se('press');if(!mine()||!ok_('end'))return;unsel();if(!GX.see&&p.units.some(canAct)){const r=await choose('まだ攻撃できる味方がいます',[{t:'もどる',v:0},{t:'ターンを終了する',v:1}]);if(!r||!mine())return}enemyTurn()};
 $('#menu').onclick=()=>{se('press');menu()};$('#auto').onclick=()=>{window.__autoBattle=false;hud()};
 const G_=k=>{try{return localStorage.getItem(k)}catch(e){return null}},P_=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 hinted=G_('kamigami-b3-stack')?1:0;
@@ -152,12 +154,14 @@ export const speed0=()=>+(G_('kamigami-b3-speed')||1);
 // 画面のまんなか下に出す、ひとこと
 let s2=0;export const say2=t=>{const e=$('#say');e.textContent=t;e.classList.add('on');clearTimeout(s2);s2=setTimeout(()=>e.classList.remove('on'),1900)};
 // 前の版（公開サイトだけにある）。カードやチケットの記録は同じものを使う
-export const oldSite=async t=>{if(await choose(t,[{t:'前の版であそぶ',d:'ストーリー・デッキ・図鑑は、前の版で遊べます。カードの記録は同じです',v:1}],'もどる'))location.href='v1/'};
+export const oldSite=async t=>{if(await choose(t,[{t:'前の版であそぶ',d:'デッキ・図鑑は、前の版で遊べます。カードの記録は同じです',v:1}],'もどる'))location.href='v1/'};
 // ホームの設定
-export function settings(){const s=soundCfg(),m=modal('ch mn',`<div class="box"><h3>設定</h3><label>音の大きさ<input type="range" min="0" max="100" value="${Math.round((s.muted?0:s.volume)*100)}" aria-label="音の大きさ"></label><button class="opt sp"></button>${PUBLIC_SITE?'<button class="opt ov"><b>前の版であそぶ</b><small>ストーリー・デッキ・図鑑はこちら</small></button>':''}<button class="gh">閉じる</button><small class="fps">動き：毎秒${view.fps?Math.round(view.fps):'--'}コマ　細かさ：${view.q.toFixed(2)}${view.lite?'（軽め）':''}<br>版 ${window.B3VER||''}</small></div>`),q=x=>m.querySelector(x),sp=()=>q('.sp').innerHTML=`<b>対戦の演出の速さ：${GX.speed>1?'はやい':'ふつう'}</b>`;sp();if(q('.ov'))q('.ov').onclick=()=>{location.href='v1/'};q('input').oninput=e=>{s.volume=e.target.value/100;s.muted=!(s.volume>0);persist();try{bgmApply()}catch(x){}};q('.sp').onclick=()=>{GX.speed=GX.speed>1?1:1.5;P_('kamigami-b3-speed',GX.speed);sp()}}
+export function settings(){const s=soundCfg(),m=modal('ch mn',`<div class="box"><h3>設定</h3><label>音の大きさ<input type="range" min="0" max="100" value="${Math.round((s.muted?0:s.volume)*100)}" aria-label="音の大きさ"></label><button class="opt sp"></button>${PUBLIC_SITE?'<button class="opt ov"><b>前の版であそぶ</b><small>デッキ・図鑑・前のストーリーはこちら</small></button>':''}<button class="gh">閉じる</button><small class="fps">動き：毎秒${view.fps?Math.round(view.fps):'--'}コマ　細かさ：${view.q.toFixed(2)}${view.lite?'（軽め）':''}<br>版 ${window.B3VER||''}</small></div>`),q=x=>m.querySelector(x),sp=()=>q('.sp').innerHTML=`<b>対戦の演出の速さ：${GX.speed>1?'はやい':'ふつう'}</b>`;sp();if(q('.ov'))q('.ov').onclick=()=>{location.href='v1/'};q('input').oninput=e=>{s.volume=e.target.value/100;s.muted=!(s.volume>0);persist();try{bgmApply()}catch(x){}};q('.sp').onclick=()=>{GX.speed=GX.speed>1?1:1.5;P_('kamigami-b3-speed',GX.speed);sp()}}
 export function menu(){const s=soundCfg(),m=modal('ch mn',`<div class="box"><h3>メニュー</h3><label>音の大きさ<input type="range" min="0" max="100" value="${Math.round((s.muted?0:s.volume)*100)}" aria-label="音の大きさ"></label><button class="opt sp"></button><button class="opt lg"><b>対戦の記録</b></button><button class="opt au"><b>オートで進める</b><small>自分の番も自動で動く。画面のボタンで止まる</small></button><button class="opt gv"><b>この試合をやめる</b></button><button class="gh">対戦にもどる</button><small class="fps">動き：毎秒${view.fps?Math.round(view.fps):"--"}コマ　細かさ：${view.q.toFixed(2)}${view.lite?"（軽め）":""}</small></div>`),q=x=>m.querySelector(x),sp=()=>q('.sp').innerHTML=`<b>演出の速さ：${GX.speed>1?'はやい':'ふつう'}</b>`;sp();
  q('input').oninput=e=>{s.volume=e.target.value/100;s.muted=!(s.volume>0);persist();try{bgmApply()}catch(x){}};q('.sp').onclick=()=>{GX.speed=GX.speed>1?1:1.5;clock.speed=GX.speed;P_('kamigami-b3-speed',GX.speed);sp()};
  q('.lg').onclick=()=>{close(m);const l=modal('cards',`<div class="box"><h3>対戦の記録</h3><ol>${BLOG.length?[...BLOG].reverse().map(e=>`<li><small>${e.r}ターン目　${e.who}</small>${esc(e.t)}</li>`).join(''):'<li>まだ記録はありません</li>'}</ol></div>`),b=H('button','gh','閉じる');b.onclick=()=>close(l);l.firstChild.append(b)};
- q('.au').onclick=()=>{close(m);if(ending)return;window.__autoBattle=true;hud()};q('.gv').onclick=async()=>{close(m);if(await choose('この試合をやめますか？',[{t:'対戦にもどる',v:0},{t:'やめて、神を選び直す',v:1}]))GX.quit()};q('.gh').onclick=()=>close(m)}
+ q('.au').onclick=()=>{close(m);if(ending)return;window.__autoBattle=true;hud()};q('.gv').onclick=async()=>{close(m);if(await choose('この試合をやめますか？',[{t:'対戦にもどる',v:0},{t:'やめて、神を選び直す',v:1}]))GX.quit()};q('.gh').onclick=()=>close(m);
+ // ストーリーの対戦では、やめた先がストーリーの画面になる
+ if(GX.tale){q('.au').hidden=true;q('.gv').onclick=async()=>{close(m);const r=await choose('この対戦をやめますか？',[{t:'対戦にもどる',v:0},{t:'対戦を最初から',v:1},{t:'ストーリーへもどる',v:2}]);if(r&&GX.tale)GX.tale.quit(r===1)}}}
 export let result=()=>{};export const setResult=f=>result=f;
 export const reset=()=>{D=null;lay.reading=0;sel=null;if(pickM)pickM=null;drawAim();$('#pick').hidden=true;document.body.classList.remove('picking','drag','sheet');sheet.classList.remove('on');document.querySelectorAll('.modal,.handzoom.ask').forEach(x=>x.remove());say('');$('#cap').classList.remove('on')};
